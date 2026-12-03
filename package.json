@@ -29,7 +29,7 @@
 	},
 	"scripts": {
 		"start": "node --experimental-ffi bin/mise-tui.ts",
-		"dev": "node --watch-path=src --watch-path=bin --watch-path=svelte.config.ts --experimental-ffi bin/mise-tui.ts",
+		"dev": "node --watch-path=src --watch-path=bin --experimental-ffi bin/mise-tui.ts",
 		"lint": "prettier --check . && eslint --flag unstable_native_nodejs_ts_config . --max-warnings 0",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"knip": "knip --treat-config-hints-as-errors",

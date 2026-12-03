@@ -1,6 +1,0 @@
-{
-  "debug.javascript.defaultRuntimeExecutable": {
-    "pwa-node": "/Users/ilja/.local/share/mise/shims/node"
-  },
-  "oxc.path.node": "/Users/ilja/.local/share/mise/shims/node"
-}

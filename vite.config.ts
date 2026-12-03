@@ -1,11 +1,13 @@
 import { chmod, copyFile } from 'node:fs/promises'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
-import config from './svelte.config.ts'
 
 export default defineConfig({
 	plugins: [
-		svelte({ configFile: false, ...config }),
+		svelte({
+			configFile: false,
+			compilerOptions: { experimental: { customRenderer: 'opentui-svelte/renderer' } }
+		}),
 		{
 			name: 'mise-tui-package',
 			async writeBundle() {
