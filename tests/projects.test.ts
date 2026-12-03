@@ -8,7 +8,7 @@ import { promisify } from 'node:util'
 test('discovery requires mise.toml and applies the same exclusions to tracked and scanned directories', async (t) => {
 	const home = await mkdtemp(resolve('tests/.discovery-'))
 	t.after(() => rm(home, { recursive: true, force: true }))
-	const configs = [
+	const projectDirectories = [
 		'Developer/app',
 		'Developer/Library/visible',
 		'Developer/app/.claude/worktree-tools',
@@ -18,7 +18,7 @@ test('discovery requires mise.toml and applies the same exclusions to tracked an
 		'Developer/app/.claude/worktrees/hidden',
 		'elsewhere/tracked'
 	]
-	for (const directory of configs) {
+	for (const directory of projectDirectories) {
 		await mkdir(join(home, directory), { recursive: true })
 		await writeFile(join(home, directory, 'mise.toml'), '')
 	}
@@ -35,8 +35,8 @@ test('discovery requires mise.toml and applies the same exclusions to tracked an
 				'--input-type=module',
 				'--eval',
 				`
-    import { projects } from '#lib/projects.ts';
-    const listing = await projects(new AbortController().signal);
+    import { loadProjects } from '#lib/projects.ts';
+    const listing = await loadProjects(new AbortController().signal);
     console.log(JSON.stringify(listing.options.map(option => option.value)));
   `
 			],
@@ -47,7 +47,7 @@ test('discovery requires mise.toml and applies the same exclusions to tracked an
 					MISE_TUI_ROOT: root,
 					PATH: join(home, 'bin'),
 					TRACKED_CONFIGS: [
-						...configs.slice(3).map((dir) => join(home, dir, 'mise.toml')),
+						...projectDirectories.slice(3).map((dir) => join(home, dir, 'mise.toml')),
 						join(home, 'Developer/.tool-versions')
 					].join('\n')
 				}
@@ -56,7 +56,10 @@ test('discovery requires mise.toml and applies the same exclusions to tracked an
 		return (JSON.parse(stdout) as string[]).map((path) => relative(home, path))
 	}
 
-	assert.deepEqual(await discover(''), configs.slice(0, 3).sort())
+	assert.deepEqual(await discover(''), projectDirectories.slice(0, 3).sort())
 	assert.deepEqual(await discover('~/elsewhere'), ['elsewhere/tracked'])
-	assert.deepEqual(await discover(home), [...configs.slice(0, 3), 'elsewhere/tracked'].sort())
+	assert.deepEqual(
+		await discover(home),
+		[...projectDirectories.slice(0, 3), 'elsewhere/tracked'].sort()
+	)
 })

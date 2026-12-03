@@ -6,8 +6,8 @@
 	import { onMount } from 'svelte'
 	import { getRenderer, onKeyPress } from 'opentui-svelte'
 	import {
-		familyOptions,
-		tasks,
+		buildFamilyOptions,
+		loadTaskGroups,
 		type TaskGroups,
 		type TaskRow,
 		type TaskScope
@@ -20,38 +20,43 @@
 	let { project, onBack }: { project: string; onBack: () => void } = $props()
 	const renderer = getRenderer()
 	const scopes: TaskScope[] = ['Project', 'Inherited', 'Global']
+	const countFormatter = new Intl.NumberFormat()
 	type Run = { name: string; args: string[]; terminal: boolean }
 
 	let groups = $state.raw<TaskGroups>()
 	let scope = $state<TaskScope>('Project')
 	let family = $state('')
-	let rows = $derived(familyOptions(groups?.[scope] ?? [], family))
+	let rows = $derived(buildFamilyOptions(groups?.[scope] ?? [], family))
 	let selectedIndex = $state(0)
 	let selected = $derived(rows[selectedIndex])
 	let args = $state.raw<string[]>([])
 	let addingArgument = $state(false)
 	let activeRun = $state.raw<Run>()
 	let message = $state('')
-	let request: AbortController
+	let taskLoadController: AbortController
 
 	async function refreshTasks() {
-		request?.abort()
-		request = new AbortController()
-		const { signal } = request
+		taskLoadController?.abort()
+		taskLoadController = new AbortController()
+		const { signal } = taskLoadController
 		groups = undefined
 		openFamily('')
 
 		try {
-			const result = await tasks(project, signal)
-			if (!signal.aborted) groups = result
+			const result = await loadTaskGroups(project, signal)
+			if (!signal.aborted) {
+				groups = result
+			}
 		} catch (error) {
-			if (!signal.aborted) message = error instanceof Error ? error.message : String(error)
+			if (!signal.aborted) {
+				message = error instanceof Error ? error.message : String(error)
+			}
 		}
 	}
 
 	onMount(() => {
 		void refreshTasks()
-		return () => request.abort()
+		return () => taskLoadController.abort()
 	})
 
 	function openFamily(prefix: string) {
@@ -85,7 +90,7 @@
 		message = ''
 	}
 
-	function back() {
+	function goBack() {
 		if (family) {
 			const parentEnd = family.lastIndexOf(':', family.length - 2) + 1
 			openFamily(family.slice(0, parentEnd))
@@ -105,7 +110,7 @@
 
 		switch (key.name) {
 			case 'escape':
-				back()
+				goBack()
 				break
 			case 'q':
 				renderer.destroy()
@@ -120,9 +125,11 @@
 			}
 			case 'r':
 				if (selected?.value) selectRow(selected)
+
 				break
 			case 'a':
 				if (selected?.value) addingArgument = true
+
 				break
 			case 'backspace':
 				args = args.slice(0, -1)
@@ -146,7 +153,9 @@
 {:else}
 	{#if groups}
 		<ScopeTabs
-			options={scopes.map((name) => ({ name: `${name} (${groups?.[name].length})` }))}
+			options={scopes.map((name) => ({
+				name: `${name} (${countFormatter.format(groups?.[name].length ?? 0)})`
+			}))}
 			selectedIndex={scopes.indexOf(scope)}
 			onSelect={selectScope}
 		/>

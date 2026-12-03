@@ -8,8 +8,8 @@
 	import {
 		discoveryRoot,
 		getStartIndex,
-		label,
-		projects,
+		toPathLabel,
+		loadProjects,
 		type ProjectListing
 	} from '#lib/projects.ts'
 	import { theme } from '#lib/theme.ts'
@@ -18,37 +18,40 @@
 
 	const renderer = getRenderer()
 	const terminal = new TerminalDimensions()
+	const countFormatter = new Intl.NumberFormat()
 	let project = $state('')
 	let selectedIndex = $state(0)
 	let listing = $state.raw<ProjectListing>()
 	let errorMessage = $state('')
 	let showSkipped = $state(false)
 	let detailsHeight = $derived(Math.min(8, Math.max(1, Math.floor(terminal.height / 3))))
-	let discovery: AbortController
+	let discoveryController: AbortController
 
 	async function refreshProjects() {
-		discovery?.abort()
-		discovery = new AbortController()
-		const { signal } = discovery
+		discoveryController?.abort()
+		discoveryController = new AbortController()
+		const { signal } = discoveryController
 		listing = undefined
 		errorMessage = ''
 		showSkipped = false
 		selectedIndex = 0
 
 		try {
-			const result = await projects(signal)
+			const result = await loadProjects(signal)
 			if (!signal.aborted) {
 				listing = result
 				selectedIndex = getStartIndex(result.options)
 			}
 		} catch (error) {
-			if (!signal.aborted) errorMessage = error instanceof Error ? error.message : String(error)
+			if (!signal.aborted) {
+				errorMessage = error instanceof Error ? error.message : String(error)
+			}
 		}
 	}
 
 	onMount(() => {
 		void refreshProjects()
-		return () => discovery.abort()
+		return () => discoveryController.abort()
 	})
 
 	onKeyPress((key) => {
@@ -61,12 +64,14 @@
 
 		if (key.name === 'd' && listing?.skipped.length) showSkipped = !showSkipped
 		if (key.name === 'f5') void refreshProjects()
-		if (key.name === 'q' || key.name === 'escape') renderer.destroy()
+		if (key.name === 'q' || key.name === 'escape') {
+			renderer.destroy()
+		}
 	})
 </script>
 
 <box width="100%" height="100%" flexDirection="column" padding={1}>
-	<text fg={theme.text}><b fg={theme.accent}>mise</b> {label(project || discoveryRoot)}</text>
+	<text fg={theme.text}><b fg={theme.accent}>mise</b> {toPathLabel(project || discoveryRoot)}</text>
 	{#if project}
 		<TaskBrowser
 			{project}
@@ -92,7 +97,9 @@
 						}}
 						onSelect={(index) => {
 							const option = listing?.options[index]
-							if (!showSkipped && option) project = option.value
+							if (!showSkipped && option) {
+								project = option.value
+							}
 						}}
 					/>
 				{:else}
@@ -107,14 +114,16 @@
 							showSkipped = !showSkipped
 						}}
 					>
-						{showSkipped ? '▾' : '▸'} Skipped directories ({listing.skipped.length}) [d]
+						{showSkipped ? '▾' : '▸'} Skipped directories ({countFormatter.format(
+							listing.skipped.length
+						)}) [d]
 					</text>
 					{#if showSkipped}
 						<scrollbox focused maxHeight={detailsHeight} flexShrink={0}>
 							{#each listing.skipped as directory (directory.path)}
 								<text>
 									<span fg={theme.warning}>{directory.code}</span>
-									{label(directory.path)}
+									{toPathLabel(directory.path)}
 								</text>
 							{/each}
 						</scrollbox>

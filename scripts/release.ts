@@ -6,13 +6,13 @@ const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
 	name: string
 	version: string
 }
-const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const stableVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
-function command(program: string, ...args: string[]) {
+function runCommand(program: string, ...args: string[]) {
 	return execFileSync(program, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).trimEnd()
 }
 
-function output(name: string, value: string) {
+function writeActionOutput(name: string, value: string) {
 	const delimiter = randomUUID()
 	appendFileSync(process.env.GITHUB_OUTPUT!, `${name}<<${delimiter}\n${value}\n${delimiter}\n`)
 }
@@ -21,7 +21,7 @@ function prepare(bump: string) {
 	const index = ['major', 'minor', 'patch'].indexOf(bump)
 	if (index < 0) throw new Error('Choose major, minor or patch')
 
-	const latest = command(
+	const latest = runCommand(
 		'git',
 		'tag',
 		'--merged',
@@ -31,17 +31,17 @@ function prepare(bump: string) {
 		'v*'
 	)
 		.split('\n')
-		.find((tag) => stable.test(tag.slice(1)))
+		.find((tag) => stableVersionPattern.test(tag.slice(1)))
 	const baseline = latest?.slice(1) ?? manifest.version
-	if (!stable.test(baseline)) throw new Error(`Invalid release baseline: ${baseline}`)
+	if (!stableVersionPattern.test(baseline)) throw new Error(`Invalid release baseline: ${baseline}`)
 
 	const parts = baseline.split('.').map(BigInt)
 	parts[index] += 1n
 	parts.fill(0n, index + 1)
 	const tag = 'v' + parts.join('.')
-	if (command('git', 'tag', '--list', tag)) throw new Error(`Tag already exists: ${tag}`)
+	if (runCommand('git', 'tag', '--list', tag)) throw new Error(`Tag already exists: ${tag}`)
 
-	const history = command(
+	const history = runCommand(
 		'git',
 		'log',
 		'--no-merges',
@@ -61,7 +61,7 @@ function prepare(bump: string) {
 	)
 	manifest.version = parts.join('.')
 	writeFileSync('package.json', JSON.stringify(manifest, null, 2) + '\n')
-	output('tag', tag)
+	writeActionOutput('tag', tag)
 }
 
 type Release = {
@@ -71,12 +71,15 @@ type Release = {
 }
 
 function verify() {
-	if (!stable.test(manifest.version)) throw new Error('Expected a stable package version')
+	if (!stableVersionPattern.test(manifest.version)) {
+		throw new Error('Expected a stable package version')
+	}
 
 	const tag = 'v' + manifest.version
 	if (
-		command('git', 'tag', '--list', tag) &&
-		command('git', 'rev-list', '-1', 'refs/tags/' + tag) !== command('git', 'rev-parse', 'HEAD')
+		runCommand('git', 'tag', '--list', tag) &&
+		runCommand('git', 'rev-list', '-1', 'refs/tags/' + tag) !==
+			runCommand('git', 'rev-parse', 'HEAD')
 	) {
 		throw new Error(`${tag} points to a different commit`)
 	}
@@ -89,7 +92,7 @@ function verify() {
 	const filename = `${manifest.name}-${manifest.version}.tgz`
 	const archive = 'dist/' + filename
 	const digest = 'sha256:' + createHash('sha256').update(readFileSync(archive)).digest('hex')
-	const pages = command(
+	const pages = runCommand(
 		'gh',
 		'api',
 		'--paginate',
@@ -100,12 +103,16 @@ function verify() {
 	const existing = release?.assets.find((asset) => asset.name === filename)
 	if (existing && existing.digest !== digest) throw new Error(`Existing asset differs: ${filename}`)
 
-	output('tag', tag)
-	output('archive', archive)
-	output('notes', notes)
-	output('publish', String(!existing || release?.draft === true))
+	writeActionOutput('tag', tag)
+	writeActionOutput('archive', archive)
+	writeActionOutput('notes', notes)
+	writeActionOutput('publish', String(!existing || release?.draft === true))
 }
 
-if (process.argv[2] === 'prepare') prepare(process.argv[3])
-else if (process.argv[2] === 'verify') verify()
-else throw new Error('Expected prepare or verify')
+if (process.argv[2] === 'prepare') {
+	prepare(process.argv[3])
+} else if (process.argv[2] === 'verify') {
+	verify()
+} else {
+	throw new Error('Expected prepare or verify')
+}

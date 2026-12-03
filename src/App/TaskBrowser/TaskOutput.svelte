@@ -29,7 +29,7 @@
 	} = $props()
 
 	const renderer = getRenderer()
-	const execution = new AbortController()
+	const executionController = new AbortController()
 	let viewport: EmbeddedTerminalRenderable | undefined
 	let status = $state('')
 	let statusColor = $state(theme.accent)
@@ -82,8 +82,13 @@
 		try {
 			if (terminal) await renderer.suspend()
 
-			const code = await runTask(project, name, args, terminal, execution.signal, (chunk: string) =>
-				viewport?.write(chunk)
+			const code = await runTask(
+				project,
+				name,
+				args,
+				terminal,
+				executionController.signal,
+				(chunk: string) => viewport?.write(chunk)
 			)
 			status = `${name} exited with status ${code}`
 			statusColor = code === 0 ? theme.success : theme.error
@@ -101,7 +106,7 @@
 
 	onMount(() => {
 		void execute()
-		return () => execution.abort()
+		return () => executionController.abort()
 	})
 
 	onKeyPress((key) => {
@@ -109,8 +114,11 @@
 		if (key.name === 'up' || key.name === 'down') scrollOutput(key.name)
 		if (key.repeated || key.name !== 'escape') return
 
-		if (running) execution.abort()
-		else onClose()
+		if (running) {
+			executionController.abort()
+		} else {
+			onClose()
+		}
 	})
 </script>
 

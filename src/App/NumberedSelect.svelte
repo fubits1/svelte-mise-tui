@@ -22,11 +22,15 @@
 		onChange: (index: number) => void
 		onSelect: (index: number) => void
 	} = $props()
+	const rowNumberFormatter = new Intl.NumberFormat(undefined, {
+		numberingSystem: 'latn',
+		useGrouping: false
+	})
 
-	let numbered = $derived(
+	let numberedOptions = $derived(
 		options.map((option, index) => ({
 			...option,
-			name: `(${index + 1}) ${option.name}`
+			name: `(${rowNumberFormatter.format(index + 1)}) ${option.name}`
 		}))
 	)
 	let digits = $state('')
@@ -38,7 +42,9 @@
 		const digit = key.sequence
 		if (digit.length === 1 && digit >= '0' && digit <= '9' && !key.ctrl && !key.meta) {
 			digits = invalid ? digit : digits + digit
-			if (!invalid) flushSync(() => onChange(Number(digits) - 1))
+			if (!invalid) {
+				flushSync(() => onChange(Number(digits) - 1))
+			}
 		} else if (invalid && key.name === 'return') {
 			key.preventDefault()
 			key.stopPropagation()
@@ -55,13 +61,17 @@
 	flexGrow={1}
 	minHeight={0}
 	{showDescription}
-	options={numbered}
+	options={numberedOptions}
 	{selectedIndex}
 	{onChange}
 	onSelect={(index) => {
-		if (focused && !invalid) onSelect(index)
+		if (focused && !invalid) {
+			onSelect(index)
+		}
 	}}
 ></select>
 {#if invalid}
-	<text fg={theme.warning}>Choose a row from 1 to {options.length}.</text>
+	<text fg={theme.warning}>
+		Choose a row from 1 to {rowNumberFormatter.format(options.length)}.
+	</text>
 {/if}

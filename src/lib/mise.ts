@@ -4,7 +4,7 @@ import { $ } from 'dax'
 
 const exec = promisify(execFile)
 
-export async function metadata(args: string[], cwd: string, signal: AbortSignal) {
+export async function loadMiseMetadata(args: string[], cwd: string, signal: AbortSignal) {
 	const result = await exec('mise', args, {
 		cwd,
 		signal,
@@ -24,7 +24,7 @@ export async function runTask(
 	append: (chunk: string) => void
 ) {
 	const command = $`mise run --raw ${name} ${args}`.cwd(project).noThrow().signal(signal)
-	function output() {
+	function createOutputStream() {
 		const decoder = new TextDecoder()
 		return new WritableStream<Uint8Array>({
 			write(bytes) {
@@ -39,7 +39,7 @@ export async function runTask(
 	if (terminal) {
 		taskCommand = command.stdin('inherit').stdout('inherit').stderr('inherit')
 	} else {
-		taskCommand = command.stdin('null').stdout(output()).stderr(output())
+		taskCommand = command.stdin('null').stdout(createOutputStream()).stderr(createOutputStream())
 		if (
 			process.env.FORCE_COLOR === undefined &&
 			!process.env.NO_COLOR &&

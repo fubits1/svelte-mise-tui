@@ -53,6 +53,8 @@
 	showDescription={false}
 	{@attach attachSelection}
 	onMouseDown={(event) => {
-		if (event.target) onSelect(Math.floor((event.x - event.target.x) / tabWidth))
+		if (event.target) {
+			onSelect(Math.floor((event.x - event.target.x) / tabWidth))
+		}
 	}}
 ></tab-select>
