@@ -1,1 +1,5 @@
 packDestination: dist
+allowBuilds:
+  esbuild: false
+minimumReleaseAgeExclude:
+  - svelte@5.60.0
