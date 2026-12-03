@@ -42,7 +42,9 @@ Run `pnpm validate` to lint, type-check, run Knip, test project discovery, build
 
 `pnpm build` compiles the TypeScript entry point and Svelte views into `dist/mise-tui.js` for Node 26. From the repository root, `pnpm pack` runs the build and writes `dist/svelte-mise-tui-0.1.0.tgz`.
 
-On the destination machine, install the tarball from the directory containing it and launch the CLI:
+From this checkout, run `mise run install` to pack and install the current version globally. Launch the TUI with `mtui` or `mise-tui`.
+
+On another machine, install the tarball from the directory containing it and launch the CLI:
 
 ```sh
 pnpm add -g ./svelte-mise-tui-0.1.0.tgz

@@ -3,7 +3,8 @@
   "private": true,
   "version": "0.1.0",
   "bin": {
-    "mise-tui": "dist/mise-tui.js"
+    "mise-tui": "dist/mise-tui.js",
+    "mtui": "dist/mise-tui.js"
   },
   "files": [
     "dist/mise-tui.js",

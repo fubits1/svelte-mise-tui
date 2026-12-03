@@ -37,3 +37,11 @@ run = "pnpm build"
 [tasks.pack]
 description = "Build the installable tarball in dist"
 run = "pnpm pack"
+
+[tasks.install]
+description = "Pack this checkout and install mise-tui globally"
+depends = ["pack"]
+run = '''
+archive=$(node -p "const pkg = require('./package.json'); pkg.name + '-' + pkg.version + '.tgz'")
+pnpm add --global "./dist/$archive"
+'''
