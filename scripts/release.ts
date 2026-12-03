@@ -60,7 +60,7 @@ function prepare(bump: string) {
 		`# Changelog\n\n## ${tag}\n\n${history}\n\n${entries}`.trimEnd() + '\n'
 	)
 	manifest.version = parts.join('.')
-	writeFileSync('package.json', JSON.stringify(manifest, null, 2) + '\n')
+	writeFileSync('package.json', JSON.stringify(manifest, null, '\t') + '\n')
 	writeActionOutput('tag', tag)
 }
 
