@@ -44,13 +44,23 @@ Run `pnpm validate` to lint, type-check, run Knip, test project discovery, build
 
 From this checkout, run `mise run install` to pack and install the current version globally. Launch the TUI with `mtui` or `mise-tui`.
 
-To release on GitHub, push a tag matching the version in `package.json` (for example, `v0.1.0`). CI validates the tagged checkout, builds the tarball, and attaches it to the GitHub Release.
+In **Actions → Release → Run workflow**, select `main` and choose **patch**, **minor**, or **major**. The action opens a release PR with the version bump and a changelog entry generated from commits since the latest stable tag on `main`. The first release uses the checkout's initial version as its baseline. Review or edit the notes in `CHANGELOG.md` before merging. Merging validates the release commit, tags it, and publishes its tarball with those notes on GitHub.
 
-On another machine, download the `.tgz` from the release's **Assets**, then install it from the download directory and launch the CLI:
+The workflow requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. If GitHub shows **Approve workflows to run** on the release PR, approve the checks before merging. If publishing fails after merge, rerun the failed job. It checks any existing asset's SHA-256 digest before resuming.
+
+On another machine, download the `.tgz` from the release's **Assets**. Run the following in the download directory, replacing `VERSION` with that release's version:
 
 ```sh
-pnpm add -g ./svelte-mise-tui-0.1.0.tgz
+pnpm add -g ./svelte-mise-tui-VERSION.tgz
 mise-tui
 ```
 
 The destination needs mise, pnpm and Node 26.4 or newer in the 26.x series. pnpm installs the runtime dependencies, including OpenTUI's platform-specific native package.
+
+### Public npm distribution
+
+After npm approval, install with `pnpm add -g svelte-mise-tui` and launch with `mtui`.
+
+For the first release, an npm maintainer signs in and stages the GitHub Release tarball using `npm stage publish ./svelte-mise-tui-VERSION.tgz --access public` (npm CLI 11.15.0 or later). This establishes the package on npm. Review and approve it with 2FA. In the package's **Settings → Trusted publishing**, select GitHub Actions and enter owner `fubits1`, repository `svelte-mise-tui`, workflow `release.yml`. Grant stage-only access.
+
+Subsequent releases stage the same tarball automatically using GitHub OIDC. Approve the staged version on npm to make it available for installation. The GitHub Release remains available independently if npm staging fails.

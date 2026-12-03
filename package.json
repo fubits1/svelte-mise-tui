@@ -1,6 +1,14 @@
 {
   "name": "svelte-mise-tui",
-  "private": true,
+  "description": "A terminal UI for discovering mise projects and running their tasks",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fubits1/svelte-mise-tui.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "version": "0.1.0",
   "bin": {
     "mise-tui": "dist/mise-tui.js",
@@ -24,8 +32,9 @@
     "lint": "eslint --flag unstable_native_nodejs_ts_config . --max-warnings 0",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "knip": "knip --treat-config-hints-as-errors",
-    "validate": "pnpm lint && pnpm check && pnpm knip && pnpm test:projects && pnpm test:cli",
+    "validate": "pnpm lint && pnpm check && pnpm knip && pnpm test:projects && pnpm test:release && pnpm test:cli",
     "test:projects": "node --test tests/projects.test.ts",
+    "test:release": "node --test tests/release.test.ts",
     "test:cli": "pnpm build && node --test tests/cli.test.ts",
     "build": "node scripts/build.ts",
     "prepack": "pnpm build"
