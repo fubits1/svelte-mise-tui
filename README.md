@@ -44,7 +44,9 @@ Run `pnpm validate` to lint, type-check, run Knip, test project discovery, build
 
 From this checkout, run `mise run install` to pack and install the current version globally. Launch the TUI with `mtui` or `mise-tui`.
 
-On another machine, install the tarball from the directory containing it and launch the CLI:
+To release on GitHub, push a tag matching the version in `package.json` (for example, `v0.1.0`). CI validates the tagged checkout, builds the tarball, and attaches it to the GitHub Release.
+
+On another machine, download the `.tgz` from the release's **Assets**, then install it from the download directory and launch the CLI:
 
 ```sh
 pnpm add -g ./svelte-mise-tui-0.1.0.tgz
