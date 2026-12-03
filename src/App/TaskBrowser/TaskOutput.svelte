@@ -6,8 +6,8 @@
 	import { onMount } from 'svelte';
   import { getRenderer, onAnimationTick, onKeyPress } from 'opentui-svelte';
 	import { EmbeddedTerminalRenderable, MouseButton, MouseEvent, type BoxRenderable } from 'opentui-svelte/core';
-	import { runTask } from '../../mise.js';
-	import { theme } from '../../theme.js';
+	import { runTask } from '#lib/mise.ts';
+	import { theme } from '#lib/theme.ts';
 
 	let { project, name, args, terminal, onClose }: {
 		project: string;

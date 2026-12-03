@@ -5,22 +5,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
-	import { familyOptions, tasks } from '../mise.js';
-	import { selectionColors, theme } from '../theme.js';
+	import { familyOptions, tasks, type TaskGroups, type TaskRow, type TaskScope } from '#lib/mise.ts';
+	import { selectionColors, theme } from '#lib/theme.ts';
 	import ScopeTabs from './TaskBrowser/ScopeTabs.svelte';
 	import TaskOutput from './TaskBrowser/TaskOutput.svelte';
 
 	let { project, onBack }: { project: string; onBack: () => void } = $props();
 	const renderer = getRenderer();
-	const scopes = ['Project', 'Inherited', 'Global'] as const;
-	type Scope = (typeof scopes)[number];
-	type TaskRow = { name: string; description: string; value?: string; family?: string; terminal?: boolean };
+	const scopes: TaskScope[] = ['Project', 'Inherited', 'Global'];
 	type Run = { name: string; args: string[]; terminal: boolean };
 
-	let groups = $state.raw<Awaited<ReturnType<typeof tasks>>>();
-	let scope = $derived<Scope>(scopes.find((name) => groups?.[name].length) ?? 'Project');
+	let groups = $state.raw<TaskGroups>();
+	let scope = $derived<TaskScope>(scopes.find((name) => groups?.[name].length) ?? 'Project');
 	let family = $state('');
-	let rows: TaskRow[] = $derived(familyOptions(groups?.[scope] ?? [], family));
+	let rows = $derived(familyOptions(groups?.[scope] ?? [], family));
 	let selectedIndex = $state(0);
 	let selected = $derived(rows[selectedIndex]);
 	let args = $state.raw<string[]>([]);

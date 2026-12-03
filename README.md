@@ -35,4 +35,15 @@ The footer shows a spinner while the selected mise task runs, including when its
 
 `pnpm dev` watches the source, launcher and Svelte config and restarts the process on edits. A restart resets the selected project. Use `pnpm start` for a single launch.
 
-`pnpm pack` produces a local tarball with the CLI launcher and application source. To install it on another machine with mise, pnpm and Node 26.4+ in the 26.x series, run `pnpm add -g ./svelte-mise-tui-0.1.0.tgz` there and launch `mise-tui`. The package manager installs the renderer and its platform-specific native dependency. The package is private.
+Run `pnpm validate` to lint, type-check, run Knip, build the CLI and smoke-test its project picker. The individual tasks are `pnpm lint`, `pnpm check`, `pnpm knip` and `pnpm test:cli`. The smoke test uses `expect` to open a pseudo-terminal and press `q`. Expect is needed only for development checks.
+
+`pnpm build` compiles the TypeScript entry point and Svelte views into `dist/mise-tui.js` for Node 26. From the repository root, `pnpm pack` runs the build and writes `dist/svelte-mise-tui-0.1.0.tgz`.
+
+On the destination machine, install the tarball from the directory containing it and launch the CLI:
+
+```sh
+pnpm add -g ./svelte-mise-tui-0.1.0.tgz
+mise-tui
+```
+
+The destination needs mise, pnpm and Node 26.4 or newer in the 26.x series. pnpm installs the runtime dependencies, including OpenTUI's platform-specific native package.

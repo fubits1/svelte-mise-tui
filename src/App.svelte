@@ -5,15 +5,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte';
-	import { label, projects } from './mise.js';
-	import { selectionColors, theme } from './theme.js';
+	import { label, projects, type ProjectListing } from '#lib/mise.ts';
+	import { selectionColors, theme } from '#lib/theme.ts';
 	import TaskBrowser from './App/TaskBrowser.svelte';
 
 	const renderer = getRenderer();
 	const terminal = new TerminalDimensions();
 	let project = $state('');
 	let selectedIndex = $state(0);
-	let listing = $state.raw<Awaited<ReturnType<typeof projects>>>();
+	let listing = $state.raw<ProjectListing>();
 	let errorMessage = $state('');
 	let showSkipped = $state(false);
 	let detailsHeight = $derived(Math.min(8, Math.max(1, Math.floor(terminal.height / 3))));
@@ -73,10 +73,13 @@
 						flexGrow={1}
 						minHeight={0}
 						showDescription={false}
-						options={listing.options}
+            options={listing.options}
 						{selectedIndex}
 						onChange={(index) => { selectedIndex = index; }}
-						onSelect={(_, option) => { if (!showSkipped) project = option.value; }}
+						onSelect={(index) => {
+							const option = listing?.options[index];
+							if (!showSkipped && option) project = option.value;
+						}}
 					></select>
 				{:else}
 					<text>No mise projects found.</text>
