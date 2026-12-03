@@ -3,135 +3,148 @@
 	Browses a project's task scopes and nested families and collects arguments for the selected task.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { getRenderer, onKeyPress } from 'opentui-svelte';
-  import { familyOptions, tasks, type TaskGroups, type TaskRow, type TaskScope } from '#lib/tasks.ts';
-	import { theme } from '#lib/theme.ts';
-	import NumberedSelect from './NumberedSelect.svelte';
-	import ScopeTabs from './TaskBrowser/ScopeTabs.svelte';
-	import TaskOutput from './TaskBrowser/TaskOutput.svelte';
+	import { onMount } from 'svelte'
+	import { getRenderer, onKeyPress } from 'opentui-svelte'
+	import {
+		buildFamilyOptions,
+		loadTaskGroups,
+		type TaskGroups,
+		type TaskRow,
+		type TaskScope
+	} from '#lib/tasks.ts'
+	import { theme } from '#lib/theme.ts'
+	import NumberedSelect from './NumberedSelect.svelte'
+	import ScopeTabs from './TaskBrowser/ScopeTabs.svelte'
+	import TaskOutput from './TaskBrowser/TaskOutput.svelte'
 
-	let { project, onBack }: { project: string; onBack: () => void } = $props();
-	const renderer = getRenderer();
-	const scopes: TaskScope[] = ['Project', 'Inherited', 'Global'];
-	type Run = { name: string; args: string[]; terminal: boolean };
+	let { project, onBack }: { project: string; onBack: () => void } = $props()
+	const renderer = getRenderer()
+	const scopes: TaskScope[] = ['Project', 'Inherited', 'Global']
+	const countFormatter = new Intl.NumberFormat()
+	type Run = { name: string; args: string[]; terminal: boolean }
 
-	let groups = $state.raw<TaskGroups>();
-	let scope = $state<TaskScope>('Project');
-	let family = $state('');
-	let rows = $derived(familyOptions(groups?.[scope] ?? [], family));
-	let selectedIndex = $state(0);
-	let selected = $derived(rows[selectedIndex]);
-	let args = $state.raw<string[]>([]);
-	let addingArgument = $state(false);
-	let activeRun = $state.raw<Run>();
-	let message = $state('');
-	let request: AbortController;
+	let groups = $state.raw<TaskGroups>()
+	let scope = $state<TaskScope>('Project')
+	let family = $state('')
+	let rows = $derived(buildFamilyOptions(groups?.[scope] ?? [], family))
+	let selectedIndex = $state(0)
+	let selected = $derived(rows[selectedIndex])
+	let args = $state.raw<string[]>([])
+	let addingArgument = $state(false)
+	let activeRun = $state.raw<Run>()
+	let message = $state('')
+	let taskLoadController: AbortController
 
 	async function refreshTasks() {
-		request?.abort();
-		request = new AbortController();
-		const { signal } = request;
-		groups = undefined;
-		openFamily('');
+		taskLoadController?.abort()
+		taskLoadController = new AbortController()
+		const { signal } = taskLoadController
+		groups = undefined
+		openFamily('')
 
 		try {
-			const result = await tasks(project, signal);
-			if (!signal.aborted) groups = result;
+			const result = await loadTaskGroups(project, signal)
+			if (!signal.aborted) {
+				groups = result
+			}
 		} catch (error) {
-			if (!signal.aborted) message = error instanceof Error ? error.message : String(error);
+			if (!signal.aborted) {
+				message = error instanceof Error ? error.message : String(error)
+			}
 		}
 	}
 
 	onMount(() => {
-		void refreshTasks();
-		return () => request.abort();
-	});
+		void refreshTasks()
+		return () => taskLoadController.abort()
+	})
 
 	function openFamily(prefix: string) {
-		family = prefix;
-		selectedIndex = 0;
-		args = [];
-		message = '';
+		family = prefix
+		selectedIndex = 0
+		args = []
+		message = ''
 	}
 
 	function selectScope(index: number) {
-		const next = scopes[index];
-		if (!next || next === scope || addingArgument) return;
+		const next = scopes[index]
+		if (!next || next === scope || addingArgument) return
 
-		scope = next;
-		openFamily('');
+		scope = next
+		openFamily('')
 	}
 
 	function selectRow(row: TaskRow) {
 		if (row.family) {
-			openFamily(row.family);
+			openFamily(row.family)
 		} else if (row.value && !activeRun && !addingArgument) {
-			activeRun = { name: row.value, args, terminal: Boolean(row.terminal) };
+			activeRun = { name: row.value, args, terminal: Boolean(row.terminal) }
 		}
 	}
 
 	function highlightRow(index: number) {
-		if (selectedIndex === index) return;
+		if (selectedIndex === index) return
 
-		selectedIndex = index;
-		args = [];
-		message = '';
+		selectedIndex = index
+		args = []
+		message = ''
 	}
 
-	function back() {
+	function goBack() {
 		if (family) {
-			const parentEnd = family.lastIndexOf(':', family.length - 2) + 1;
-			openFamily(family.slice(0, parentEnd));
+			const parentEnd = family.lastIndexOf(':', family.length - 2) + 1
+			openFamily(family.slice(0, parentEnd))
 		} else {
-			onBack();
+			onBack()
 		}
 	}
 
 	onKeyPress((key) => {
-		if (key.repeated || activeRun) return;
+		if (key.repeated || activeRun) return
 
 		if (addingArgument) {
-			if (key.name === 'escape') addingArgument = false;
+			if (key.name === 'escape') addingArgument = false
 
-			return;
+			return
 		}
 
 		switch (key.name) {
 			case 'escape':
-				back();
-				break;
+				goBack()
+				break
 			case 'q':
-				renderer.destroy();
-				break;
+				renderer.destroy()
+				break
 			case 'f5':
-				void refreshTasks();
-				break;
+				void refreshTasks()
+				break
 			case 'tab': {
-				const offset = key.shift ? -1 : 1;
-				selectScope((scopes.indexOf(scope) + scopes.length + offset) % scopes.length);
-				break;
+				const offset = key.shift ? -1 : 1
+				selectScope((scopes.indexOf(scope) + scopes.length + offset) % scopes.length)
+				break
 			}
 			case 'r':
-				if (selected?.value) selectRow(selected);
-				break;
+				if (selected?.value) selectRow(selected)
+
+				break
 			case 'a':
-				if (selected?.value) addingArgument = true;
-				break;
+				if (selected?.value) addingArgument = true
+
+				break
 			case 'backspace':
-				args = args.slice(0, -1);
-				break;
+				args = args.slice(0, -1)
+				break
 		}
-	});
+	})
 
 	function addArgument(value: string) {
-		args = [...args, value];
-		addingArgument = false;
+		args = [...args, value]
+		addingArgument = false
 	}
 
 	function closeOutput(status = '') {
-		activeRun = undefined;
-		message = status;
+		activeRun = undefined
+		message = status
 	}
 </script>
 
@@ -140,12 +153,20 @@
 {:else}
 	{#if groups}
 		<ScopeTabs
-			options={scopes.map((name) => ({ name: `${name} (${groups?.[name].length})` }))}
+			options={scopes.map((name) => ({
+				name: `${name} (${countFormatter.format(groups?.[name].length ?? 0)})`
+			}))}
 			selectedIndex={scopes.indexOf(scope)}
 			onSelect={selectScope}
 		/>
 	{/if}
-	<box title={family ? ` ${family}* ` : ' Tasks '} border borderColor={theme.border} flexDirection="column" flexGrow={1}>
+	<box
+		title={family ? ` ${family}* ` : ' Tasks '}
+		border
+		borderColor={theme.border}
+		flexDirection="column"
+		flexGrow={1}
+	>
 		{#if !groups && !message}
 			<text>Loading tasks…</text>
 		{:else if rows.length}
@@ -172,7 +193,7 @@
 		<text>Type one argument, including any spaces. Enter adds it. Esc cancels.</text>
 		<input focused onSubmit={addArgument} />
 	{:else}
-		{#if args.length}<text>Arguments  {JSON.stringify(args)}</text>{/if}
+		{#if args.length}<text>Arguments {JSON.stringify(args)}</text>{/if}
 		<text fg={theme.muted}>
 			{selected?.family
 				? 'Tab scope   ↑↓ or number select   Enter open family   Esc back'

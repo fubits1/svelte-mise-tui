@@ -3,63 +3,82 @@
 	Discovers mise projects and keeps the selected project row when the task browser closes.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte';
-	import { discoveryRoot, label, projects, type ProjectListing } from '#lib/projects.ts';
-	import { theme } from '#lib/theme.ts';
-	import NumberedSelect from './App/NumberedSelect.svelte';
-	import TaskBrowser from './App/TaskBrowser.svelte';
+	import { onMount } from 'svelte'
+	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte'
+	import {
+		discoveryRoot,
+		getStartIndex,
+		toPathLabel,
+		loadProjects,
+		type ProjectListing
+	} from '#lib/projects.ts'
+	import { theme } from '#lib/theme.ts'
+	import NumberedSelect from './App/NumberedSelect.svelte'
+	import TaskBrowser from './App/TaskBrowser.svelte'
 
-	const renderer = getRenderer();
-	const terminal = new TerminalDimensions();
-	let project = $state('');
-	let selectedIndex = $state(0);
-	let listing = $state.raw<ProjectListing>();
-	let errorMessage = $state('');
-	let showSkipped = $state(false);
-	let detailsHeight = $derived(Math.min(8, Math.max(1, Math.floor(terminal.height / 3))));
-	let discovery: AbortController;
+	const renderer = getRenderer()
+	const terminal = new TerminalDimensions()
+	const countFormatter = new Intl.NumberFormat()
+	let project = $state('')
+	let selectedIndex = $state(0)
+	let listing = $state.raw<ProjectListing>()
+	let errorMessage = $state('')
+	let showSkipped = $state(false)
+	let detailsHeight = $derived(Math.min(8, Math.max(1, Math.floor(terminal.height / 3))))
+	let discoveryController: AbortController
 
 	async function refreshProjects() {
-		discovery?.abort();
-		discovery = new AbortController();
-		const { signal } = discovery;
-		listing = undefined;
-		errorMessage = '';
-		showSkipped = false;
-		selectedIndex = 0;
+		discoveryController?.abort()
+		discoveryController = new AbortController()
+		const { signal } = discoveryController
+		listing = undefined
+		errorMessage = ''
+		showSkipped = false
+		selectedIndex = 0
 
 		try {
-			const result = await projects(signal);
-			if (!signal.aborted) listing = result;
+			const result = await loadProjects(signal)
+			if (!signal.aborted) {
+				listing = result
+				selectedIndex = getStartIndex(result.options)
+			}
 		} catch (error) {
-			if (!signal.aborted) errorMessage = error instanceof Error ? error.message : String(error);
+			if (!signal.aborted) {
+				errorMessage = error instanceof Error ? error.message : String(error)
+			}
 		}
 	}
 
 	onMount(() => {
-		void refreshProjects();
-		return () => discovery.abort();
-	});
+		void refreshProjects()
+		return () => discoveryController.abort()
+	})
 
 	onKeyPress((key) => {
-		if (project || key.repeated) return;
+		if (project || key.repeated) return
 
 		if (key.name === 'escape' && showSkipped) {
-			showSkipped = false;
-			return;
+			showSkipped = false
+			return
 		}
 
-		if (key.name === 'd' && listing?.skipped.length) showSkipped = !showSkipped;
-		if (key.name === 'f5') void refreshProjects();
-		if (key.name === 'q' || key.name === 'escape') renderer.destroy();
-	});
+		if (key.name === 'd' && listing?.skipped.length) showSkipped = !showSkipped
+		if (key.name === 'f5') void refreshProjects()
+		if (key.name === 'q' || key.name === 'escape') {
+			renderer.destroy()
+		}
+	})
 </script>
 
 <box width="100%" height="100%" flexDirection="column" padding={1}>
-	<text fg={theme.text}><b fg={theme.accent}>mise</b>  {label(project || discoveryRoot)}</text>
+	<text fg={theme.text}><b fg={theme.accent}>mise</b> {toPathLabel(project || discoveryRoot)}</text>
 	{#if project}
-		<TaskBrowser {project} onBack={() => { project = ''; }} />
+		<TaskBrowser
+			{project}
+			onBack={() => {
+				project = ''
+			}}
+		/>
 	{:else}
 		<box title=" Projects " border borderColor={theme.border} flexDirection="column" flexGrow={1}>
 			{#if errorMessage}
@@ -73,10 +92,14 @@
 						showDescription={false}
 						options={listing.options}
 						{selectedIndex}
-						onChange={(index) => { selectedIndex = index; }}
+						onChange={(index) => {
+							selectedIndex = index
+						}}
 						onSelect={(index) => {
-							const option = listing?.options[index];
-							if (!showSkipped && option) project = option.value;
+							const option = listing?.options[index]
+							if (!showSkipped && option) {
+								project = option.value
+							}
 						}}
 					/>
 				{:else}
@@ -84,19 +107,34 @@
 				{/if}
 				{#if listing.warning}<text fg={theme.warning}>{listing.warning}</text>{/if}
 				{#if listing.skipped.length}
-					<text fg={theme.warning} flexShrink={0} onMouseDown={() => { showSkipped = !showSkipped; }}>
-						{showSkipped ? '▾' : '▸'} Skipped directories ({listing.skipped.length})   [d]
+					<text
+						fg={theme.warning}
+						flexShrink={0}
+						onMouseDown={() => {
+							showSkipped = !showSkipped
+						}}
+					>
+						{showSkipped ? '▾' : '▸'} Skipped directories ({countFormatter.format(
+							listing.skipped.length
+						)}) [d]
 					</text>
 					{#if showSkipped}
 						<scrollbox focused maxHeight={detailsHeight} flexShrink={0}>
 							{#each listing.skipped as directory (directory.path)}
-								<text><span fg={theme.warning}>{directory.code}</span>  {label(directory.path)}</text>
+								<text>
+									<span fg={theme.warning}>{directory.code}</span>
+									{toPathLabel(directory.path)}
+								</text>
 							{/each}
 						</scrollbox>
 					{/if}
 				{/if}
 			{/if}
 		</box>
-		<text fg={theme.muted}>{showSkipped ? '↑↓ scroll   Esc collapse' : '↑↓ or number select   Enter open   F5 refresh   q quit'}</text>
+		<text fg={theme.muted}>
+			{showSkipped
+				? '↑↓ scroll   Esc collapse'
+				: '↑↓ or number select   Enter open   F5 refresh   q quit'}
+		</text>
 	{/if}
 </box>
