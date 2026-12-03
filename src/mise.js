@@ -61,6 +61,7 @@ async function metadata(args, cwd, signal) {
 export async function projects(signal) {
   const roots = new Set();
   const warnings = [];
+  const skipped = [];
   async function tracked() {
     const output = await metadata(['config', 'ls', '--tracked-configs'], home, signal);
     for (const path of output.split('\n')) {
@@ -71,14 +72,14 @@ export async function projects(signal) {
 
   async function scan() {
     const pending = [home];
-    let unreadable = 0;
     async function visit(dir) {
       signal.throwIfAborted();
       let entries;
       try {
         entries = await readdir(dir, { withFileTypes: true });
       } catch (error) {
-        if (error.code !== 'ENOENT') unreadable++;
+        if (error.code !== 'ENOENT') skipped.push({ path: dir, code: error.code ?? 'UNKNOWN' });
+
         return;
       }
       const deep = dir === developer || dir.startsWith(developer + sep);
@@ -97,12 +98,12 @@ export async function projects(signal) {
       }
     }
     while (pending.length) await Promise.all(pending.splice(-24).map(visit));
-    if (unreadable) warnings.push(`Skipped ${unreadable} unreadable directories.`);
   }
 
   await Promise.all([scan(), tracked().catch(error => warnings.push(`Tracked configs: ${error.message}`))]);
   return {
     options: [...roots].sort().map(path => ({ name: label(path), value: path })),
+    skipped: skipped.sort((left, right) => left.path.localeCompare(right.path)),
     warning: warnings.join(' ')
   };
 }
@@ -177,7 +178,17 @@ export async function runTask(project, name, args, terminal, signal, append) {
       close() { append(decoder.decode()); }
     });
   }
-  const result = await (terminal ? command.stdin('inherit').stdout('inherit').stderr('inherit')
-    : command.stdin('null').env('NO_COLOR', '1').stdout(output()).stderr(output()));
-  return `${name} exited with status ${result.code}`;
+  let taskCommand = command;
+  if (terminal) {
+    taskCommand = command.stdin('inherit').stdout('inherit').stderr('inherit');
+  } else {
+    taskCommand = command.stdin('null').stdout(output()).stderr(output());
+    if (process.env.FORCE_COLOR === undefined && !process.env.NO_COLOR && process.env.TERM !== 'dumb') {
+      const depth = process.stdout.getColorDepth?.() ?? 1;
+      const colorLevel = depth >= 24 ? 3 : depth >= 8 ? 2 : depth >= 4 ? 1 : 0;
+      taskCommand = taskCommand.env('FORCE_COLOR', String(colorLevel));
+    }
+  }
+  const result = await taskCommand;
+  return result.code;
 }

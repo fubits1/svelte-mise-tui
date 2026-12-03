@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import { familyOptions, tasks } from '../mise.js';
+	import { selectionColors, theme } from '../theme.js';
 	import ScopeTabs from './TaskBrowser/ScopeTabs.svelte';
 	import TaskOutput from './TaskBrowser/TaskOutput.svelte';
 
@@ -145,12 +146,14 @@
 			onSelect={selectScope}
 		/>
 	{/if}
-	<box title={family ? ` ${family}* ` : ' Tasks '} border borderColor="#597084" flexDirection="column" flexGrow={1}>
+	<box title={family ? ` ${family}* ` : ' Tasks '} border borderColor={theme.border} flexDirection="column" flexGrow={1}>
 		{#if !groups && !message}
 			<text>Loading tasks…</text>
 		{:else if rows.length}
 			{#key scope + '/' + family}
 				<select
+					{...selectionColors}
+					descriptionColor={theme.muted}
 					focused={!addingArgument}
 					flexGrow={1}
 					options={rows}
@@ -163,13 +166,13 @@
 			<text>No {scope.toLowerCase()} tasks.</text>
 		{/if}
 	</box>
-	{#if message}<text fg="#efb875">{message}</text>{/if}
+	{#if message}<text fg={theme.warning}>{message}</text>{/if}
 	{#if addingArgument}
 		<text>Type one argument, including any spaces. Enter adds it. Esc cancels.</text>
 		<input focused onSubmit={addArgument} />
 	{:else}
 		{#if args.length}<text>Arguments  {JSON.stringify(args)}</text>{/if}
-		<text fg="#a6b8cc">
+		<text fg={theme.muted}>
 			{selected?.family
 				? 'Tab scope   ↑↓ select   Enter open family   Esc back'
 				: 'Tab scope   ↑↓ select   Enter/r run   a argument   Backspace undo   Esc back'}

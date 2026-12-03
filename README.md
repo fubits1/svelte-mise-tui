@@ -19,6 +19,7 @@ Use the arrow keys to select a project and Enter to list its tasks. Project task
 |Backspace|Remove the last argument|
 |r|Run the selected task with the displayed arguments|
 |F5|Refresh the current list|
+|d|Show or hide skipped directories and their filesystem error codes in the project picker|
 |Esc|Cancel argument entry, go up one family, return to projects, or quit from the project list|
 |q|Quit while browsing|
 
@@ -26,7 +27,9 @@ Inside each tab, colon-separated task names form nested families. For example, o
 
 The browser compares external definitions with the parent directory's effective tasks to distinguish inherited tasks from shared files included by the project.
 
-Ordinary tasks stream their output into the browser. Esc cancels a running task or returns to the task list after completion. Tasks marked interactive or raw in mise take over the terminal for input and return to the browser on completion.
+Ordinary tasks stream into an embedded terminal that renders ANSI colors from stdout and stderr. The runner requests color from tools that normally disable it when piped, using the outer terminal's color depth. It preserves any existing `NO_COLOR` or `FORCE_COLOR` setting.
+
+The footer shows a spinner while the selected mise task runs, including when its parallel checks are quiet. On completion, the same row shows the exit status. Esc cancels a running task or returns to the task list after completion. Tasks marked interactive or raw in mise take over the terminal for input and return to the browser on completion.
 
 ## Development and distribution
 
