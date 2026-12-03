@@ -1,64 +1,64 @@
 {
-	"name": "svelte-mise-tui",
-	"license": "MIT",
-	"description": "A terminal UI for discovering mise projects and running their tasks",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/fubits1/svelte-mise-tui.git"
-	},
-	"publishConfig": {
-		"access": "public",
-		"registry": "https://registry.npmjs.org/"
-	},
-	"version": "0.2.0",
-	"bin": {
-		"mise-tui": "dist/mise-tui.js",
-		"mtui": "dist/mise-tui.js"
-	},
-	"files": [
-		"dist/mise-tui.js",
-		"dist/app.js",
-		"dist/.ignore"
-	],
-	"type": "module",
-	"imports": {
-		"#lib/*": "./src/lib/*"
-	},
-	"engines": {
-		"node": "^26.4.0"
-	},
-	"scripts": {
-		"start": "node --experimental-ffi bin/mise-tui.ts",
-		"dev": "node --watch-path=src --watch-path=bin --experimental-ffi bin/mise-tui.ts",
-		"lint": "prettier --check . && eslint --flag unstable_native_nodejs_ts_config . --max-warnings 0",
-		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-		"knip": "knip --treat-config-hints-as-errors",
-		"validate": "pnpm lint && pnpm check && pnpm knip && pnpm test:projects && pnpm test:release && pnpm test:cli",
-		"test:projects": "node --test tests/projects.test.ts",
-		"test:release": "node --test tests/release.test.ts",
-		"test:cli": "pnpm build && node --test tests/cli.test.ts",
-		"build": "vite build",
-		"prepack": "pnpm build",
-		"format": "prettier --write ."
-	},
-	"dependencies": {
-		"dax": "0.50.2",
-		"opentui-svelte": "0.0.2",
-		"svelte": "^5.60.0"
-	},
-	"devDependencies": {
-		"@eslint/js": "10.0.1",
-		"@sveltejs/vite-plugin-svelte": "7.3.2",
-		"@types/node": "26.6.11",
-		"eslint": "10.16.0",
-		"eslint-config-prettier": "10.1.9",
-		"eslint-plugin-svelte": "3.24.1",
-		"knip": "6.50.0",
-		"prettier": "3.10.1",
-		"prettier-plugin-svelte": "4.2.0",
-		"svelte-check": "4.7.9",
-		"typescript": "6.0.3",
-		"typescript-eslint": "8.74.0",
-		"vite": "8.3.8"
-	}
+  "name": "svelte-mise-tui",
+  "license": "MIT",
+  "description": "A terminal UI for discovering mise projects and running their tasks",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fubits1/svelte-mise-tui.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "version": "0.3.0",
+  "bin": {
+    "mise-tui": "dist/mise-tui.js",
+    "mtui": "dist/mise-tui.js"
+  },
+  "files": [
+    "dist/mise-tui.js",
+    "dist/app.js",
+    "dist/.ignore"
+  ],
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "engines": {
+    "node": "^26.4.0"
+  },
+  "scripts": {
+    "start": "node --experimental-ffi bin/mise-tui.ts",
+    "dev": "node --watch-path=src --watch-path=bin --experimental-ffi bin/mise-tui.ts",
+    "lint": "prettier --check . && eslint --flag unstable_native_nodejs_ts_config . --max-warnings 0",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "knip": "knip --treat-config-hints-as-errors",
+    "validate": "pnpm lint && pnpm check && pnpm knip && pnpm test:projects && pnpm test:release && pnpm test:cli",
+    "test:projects": "node --test tests/projects.test.ts",
+    "test:release": "node --test tests/release.test.ts",
+    "test:cli": "pnpm build && node --test tests/cli.test.ts",
+    "build": "vite build",
+    "prepack": "pnpm build",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "dax": "0.50.2",
+    "opentui-svelte": "0.0.2",
+    "svelte": "^5.60.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-svelte": "3.24.1",
+    "knip": "6.50.0",
+    "prettier": "3.10.1",
+    "prettier-plugin-svelte": "4.2.0",
+    "svelte-check": "4.7.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.8"
+  }
 }
