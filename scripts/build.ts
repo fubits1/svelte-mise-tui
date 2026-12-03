@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { copyFile, readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { compileComponent } from 'opentui-svelte/compile';
 import config from '../svelte.config.ts';
@@ -22,3 +22,5 @@ await build({
     }
   }]
 });
+
+await copyFile(new URL('../src/lib/.ignore', import.meta.url), new URL('../dist/.ignore', import.meta.url));

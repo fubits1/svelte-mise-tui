@@ -5,8 +5,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte';
-	import { label, projects, type ProjectListing } from '#lib/mise.ts';
-	import { selectionColors, theme } from '#lib/theme.ts';
+	import { discoveryRoot, label, projects, type ProjectListing } from '#lib/projects.ts';
+	import { theme } from '#lib/theme.ts';
+	import NumberedSelect from './App/NumberedSelect.svelte';
 	import TaskBrowser from './App/TaskBrowser.svelte';
 
 	const renderer = getRenderer();
@@ -56,7 +57,7 @@
 </script>
 
 <box width="100%" height="100%" flexDirection="column" padding={1}>
-	<text fg={theme.text}><b fg={theme.accent}>mise</b>  {project ? label(project) : 'Projects'}</text>
+	<text fg={theme.text}><b fg={theme.accent}>mise</b>  {label(project || discoveryRoot)}</text>
 	{#if project}
 		<TaskBrowser {project} onBack={() => { project = ''; }} />
 	{:else}
@@ -67,20 +68,17 @@
 				<text>Finding projects…</text>
 			{:else}
 				{#if listing.options.length}
-					<select
-						{...selectionColors}
+					<NumberedSelect
 						focused={!showSkipped}
-						flexGrow={1}
-						minHeight={0}
 						showDescription={false}
-            options={listing.options}
+						options={listing.options}
 						{selectedIndex}
 						onChange={(index) => { selectedIndex = index; }}
 						onSelect={(index) => {
 							const option = listing?.options[index];
 							if (!showSkipped && option) project = option.value;
 						}}
-					></select>
+					/>
 				{:else}
 					<text>No mise projects found.</text>
 				{/if}
@@ -99,6 +97,6 @@
 				{/if}
 			{/if}
 		</box>
-		<text fg={theme.muted}>{showSkipped ? '↑↓ scroll   Esc collapse' : '↑↓ select   Enter open   F5 refresh   q quit'}</text>
+		<text fg={theme.muted}>{showSkipped ? '↑↓ scroll   Esc collapse' : '↑↓ or number select   Enter open   F5 refresh   q quit'}</text>
 	{/if}
 </box>
