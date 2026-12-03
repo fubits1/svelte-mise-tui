@@ -5,6 +5,7 @@
 /Library
 .claude/worktree
 .claude/worktrees
+.worktrees
 .venv
 .pnpm-store
 node_modules

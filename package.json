@@ -37,7 +37,7 @@
     "test:projects": "node --test tests/projects.test.ts",
     "test:release": "node --test tests/release.test.ts",
     "test:cli": "pnpm build && node --test tests/cli.test.ts",
-    "build": "node scripts/build.ts",
+    "build": "vite build",
     "prepack": "pnpm build"
   },
   "dependencies": {
@@ -47,13 +47,14 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@types/node": "26.6.11",
-    "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-plugin-svelte": "3.24.1",
     "knip": "6.50.0",
     "svelte-check": "4.7.9",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.8"
   }
 }

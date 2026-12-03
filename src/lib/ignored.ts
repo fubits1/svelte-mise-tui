@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 
-const contents = readFileSync(new URL('./.ignore', import.meta.url), 'utf8');
+const contents = readFileSync(new URL(/* @vite-ignore */ './.ignore', import.meta.url), 'utf8');
 const rules = contents.split('\n').map(line => line.trim()).filter(Boolean);
 
 export function isIgnoredDirectory(relativePath: string) {
