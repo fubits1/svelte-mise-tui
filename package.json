@@ -1,5 +1,6 @@
 {
   "name": "svelte-mise-tui",
+  "license": "MIT",
   "description": "A terminal UI for discovering mise projects and running their tasks",
   "repository": {
     "type": "git",
