@@ -63,4 +63,4 @@ After npm approval, install with `pnpm add -g svelte-mise-tui` and launch with `
 
 For the first release, an npm maintainer signs in and stages the GitHub Release tarball using `npm stage publish ./svelte-mise-tui-VERSION.tgz --access public` (npm CLI 11.15.0 or later). This establishes the package on npm. Review and approve it with 2FA. In the package's **Settings → Trusted publishing**, select GitHub Actions and enter owner `fubits1`, repository `svelte-mise-tui`, workflow `release.yml`. Grant stage-only access.
 
-Subsequent releases stage the same tarball automatically using GitHub OIDC. Approve the staged version on npm to make it available for installation. The GitHub Release remains available independently if npm staging fails.
+Once the npm trust relationship exists, set the GitHub Actions repository variable `NPM_TRUSTED_PUBLISHING` to `true`. Subsequent releases stage the same tarball automatically using GitHub OIDC. Approve the staged version on npm to make it available for installation. The GitHub Release remains available independently if npm staging fails.

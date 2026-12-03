@@ -131,6 +131,7 @@ jobs:
           overwrite_files: false
 
   stage-npm:
+    if: vars.NPM_TRUSTED_PUBLISHING == 'true'
     needs: [pack, publish]
     runs-on: ubuntu-latest
     permissions:
