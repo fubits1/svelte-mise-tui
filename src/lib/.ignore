@@ -1,0 +1,10 @@
+.git
+.hg
+.svn
+.Trash
+/Library
+.claude/worktree
+.claude/worktrees
+.venv
+.pnpm-store
+node_modules

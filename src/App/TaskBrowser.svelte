@@ -5,22 +5,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
-	import { familyOptions, tasks } from '../mise.js';
-	import { selectionColors, theme } from '../theme.js';
+  import { familyOptions, tasks, type TaskGroups, type TaskRow, type TaskScope } from '#lib/tasks.ts';
+	import { theme } from '#lib/theme.ts';
+	import NumberedSelect from './NumberedSelect.svelte';
 	import ScopeTabs from './TaskBrowser/ScopeTabs.svelte';
 	import TaskOutput from './TaskBrowser/TaskOutput.svelte';
 
 	let { project, onBack }: { project: string; onBack: () => void } = $props();
 	const renderer = getRenderer();
-	const scopes = ['Project', 'Inherited', 'Global'] as const;
-	type Scope = (typeof scopes)[number];
-	type TaskRow = { name: string; description: string; value?: string; family?: string; terminal?: boolean };
+	const scopes: TaskScope[] = ['Project', 'Inherited', 'Global'];
 	type Run = { name: string; args: string[]; terminal: boolean };
 
-	let groups = $state.raw<Awaited<ReturnType<typeof tasks>>>();
-	let scope = $derived<Scope>(scopes.find((name) => groups?.[name].length) ?? 'Project');
+	let groups = $state.raw<TaskGroups>();
+	let scope = $state<TaskScope>('Project');
 	let family = $state('');
-	let rows: TaskRow[] = $derived(familyOptions(groups?.[scope] ?? [], family));
+	let rows = $derived(familyOptions(groups?.[scope] ?? [], family));
 	let selectedIndex = $state(0);
 	let selected = $derived(rows[selectedIndex]);
 	let args = $state.raw<string[]>([]);
@@ -151,17 +150,19 @@
 			<text>Loading tasks…</text>
 		{:else if rows.length}
 			{#key scope + '/' + family}
-				<select
-					{...selectionColors}
-					descriptionColor={theme.muted}
+				<NumberedSelect
 					focused={!addingArgument}
-					flexGrow={1}
 					options={rows}
 					{selectedIndex}
 					onChange={highlightRow}
 					onSelect={(index) => selectRow(rows[index])}
-				></select>
+				/>
 			{/key}
+		{:else if groups && scope === 'Project'}
+			<text>No Mise tasks defined here yet</text>
+			{#if groups.Inherited.length || groups.Global.length}
+				<text fg={theme.muted}>Press Tab to browse inherited or global tasks.</text>
+			{/if}
 		{:else if !message}
 			<text>No {scope.toLowerCase()} tasks.</text>
 		{/if}
@@ -174,8 +175,8 @@
 		{#if args.length}<text>Arguments  {JSON.stringify(args)}</text>{/if}
 		<text fg={theme.muted}>
 			{selected?.family
-				? 'Tab scope   ↑↓ select   Enter open family   Esc back'
-				: 'Tab scope   ↑↓ select   Enter/r run   a argument   Backspace undo   Esc back'}
+				? 'Tab scope   ↑↓ or number select   Enter open family   Esc back'
+				: 'Tab scope   ↑↓ or number select   Enter/r run   a argument   Backspace undo   Esc back'}
 		</text>
 	{/if}
 {/if}

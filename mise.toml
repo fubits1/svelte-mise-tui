@@ -1,2 +1,47 @@
 [tools]
 node = "26"
+
+[tasks.lint]
+description = "Lint the source with ESLint"
+run = "pnpm lint"
+
+[tasks.check]
+description = "Check TypeScript and Svelte types"
+run = "pnpm check"
+
+[tasks.knip]
+description = "Find unused files, exports and dependencies"
+run = "pnpm knip"
+
+[tasks."test:projects"]
+description = "Test project discovery"
+run = "pnpm test:projects"
+
+[tasks."test:cli"]
+description = "Build and test the CLI in a terminal"
+run = "pnpm test:cli"
+
+[tasks.validate]
+description = "Run all repository checks"
+run = "pnpm validate"
+
+[tasks.dev]
+description = "Launch the TUI and restart it on source changes"
+run = "pnpm dev"
+raw = true
+
+[tasks.build]
+description = "Build the distribution CLI"
+run = "pnpm build"
+
+[tasks.pack]
+description = "Build the installable tarball in dist"
+run = "pnpm pack"
+
+[tasks.install]
+description = "Pack this checkout and install mise-tui globally"
+depends = ["pack"]
+run = '''
+archive=$(node -p "const pkg = require('./package.json'); pkg.name + '-' + pkg.version + '.tgz'")
+pnpm add --global "./dist/$archive"
+'''
