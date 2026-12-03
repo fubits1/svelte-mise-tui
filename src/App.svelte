@@ -5,7 +5,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
 	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte'
-	import { discoveryRoot, label, projects, type ProjectListing } from '#lib/projects.ts'
+	import {
+		discoveryRoot,
+		getStartIndex,
+		label,
+		projects,
+		type ProjectListing
+	} from '#lib/projects.ts'
 	import { theme } from '#lib/theme.ts'
 	import NumberedSelect from './App/NumberedSelect.svelte'
 	import TaskBrowser from './App/TaskBrowser.svelte'
@@ -31,7 +37,10 @@
 
 		try {
 			const result = await projects(signal)
-			if (!signal.aborted) listing = result
+			if (!signal.aborted) {
+				listing = result
+				selectedIndex = getStartIndex(result.options)
+			}
 		} catch (error) {
 			if (!signal.aborted) errorMessage = error instanceof Error ? error.message : String(error)
 		}

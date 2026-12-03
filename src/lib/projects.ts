@@ -11,6 +11,16 @@ export const discoveryRoot =
 		? resolve(home, configuredRoot.slice(2))
 		: resolve(configuredRoot)
 
+const startDirectory = process.cwd()
+
+// Options are sorted by path, so the last project that contains the start directory is the deepest.
+export function getStartIndex(options: ProjectListing['options']) {
+	const index = options.findLastIndex(
+		(option) => startDirectory === option.value || startDirectory.startsWith(option.value + sep)
+	)
+	return Math.max(0, index)
+}
+
 export type ProjectListing = {
 	options: { name: string; value: string; description: string }[]
 	skipped: { path: string; code: string }[]
