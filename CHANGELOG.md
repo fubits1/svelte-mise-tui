@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0
+
+- build: drop svelte config (#5) (431b6d0)
+
 ## v0.2.0
 
 - build: replace esbuild with vite 8 (#3) (5767e80)
