@@ -1,5 +1,7 @@
 {
 	"$schema": "./node_modules/knip/schema.json",
 	// The host provides the mise executable used to discover and run tasks.
-	"ignoreBinaries": ["mise"]
+	"ignoreBinaries": ["mise"],
+	// svelte-check --tsgo resolves TypeScript 7 from this package at runtime.
+	"ignoreDependencies": ["@typescript/native"]
 }
