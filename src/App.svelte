@@ -39,14 +39,14 @@
 
 		try {
 			const result = await loadProjects(signal)
-			if (!signal.aborted) {
-				listing = result
-				selectedIndex = getStartIndex(result.options)
-			}
+			if (signal.aborted) return
+
+			listing = result
+			selectedIndex = getStartIndex(result.options)
 		} catch (error) {
-			if (!signal.aborted) {
-				errorMessage = error instanceof Error ? error.message : String(error)
-			}
+			if (signal.aborted) return
+
+			errorMessage = error instanceof Error ? error.message : String(error)
 		}
 	}
 
@@ -71,6 +71,69 @@
 	})
 </script>
 
+{#snippet projectList()}
+	<box
+		title=" Mise Projects "
+		border
+		borderColor={theme.border}
+		flexDirection="column"
+		flexGrow={1}
+	>
+		{#if errorMessage}
+			<text fg={theme.error}>{errorMessage}</text>
+		{:else if !listing}
+			<text>Finding projects…</text>
+		{:else if listing.options.length}
+			<NumberedSelect
+				focused={!showSkipped}
+				showDescription={false}
+				options={listing.options}
+				{selectedIndex}
+				onChange={(index) => {
+					selectedIndex = index
+				}}
+				onSelect={(index) => {
+					const option = listing?.options[index]
+					if (!showSkipped && option) {
+						project = option.value
+					}
+				}}
+			/>
+		{:else}
+			<text>No mise projects found.</text>
+		{/if}
+		{#if listing?.warning}<text fg={theme.warning}>{listing.warning}</text>{/if}
+		{#if listing?.skipped.length}
+			<text
+				fg={theme.warning}
+				flexShrink={0}
+				onMouseDown={() => {
+					showSkipped = !showSkipped
+				}}
+			>
+				{showSkipped ? '▾' : '▸'} Skipped directories ({countFormatter.format(
+					listing.skipped.length
+				)}) [d]
+			</text>
+		{/if}
+		{#if showSkipped && listing}
+			<scrollbox focused maxHeight={detailsHeight} flexShrink={0}>
+				{#each listing.skipped as directory (directory.path)}
+					<text>
+						<span fg={theme.warning}>{directory.code}</span>
+						{toPathLabel(directory.path)}
+					</text>
+				{/each}
+			</scrollbox>
+		{/if}
+	</box>
+	<text fg={theme.muted}>
+		{showSkipped
+			? '↑↓ scroll   Esc collapse'
+			: '↑↓ or number select   Enter open   F5 refresh   q quit'}
+	</text>
+{/snippet}
+
 <box width="100%" height="100%" flexDirection="column" padding={1}>
 	<box flexDirection="row" justifyContent="space-between" flexShrink={0}>
 		<text fg={theme.text}>
@@ -87,65 +150,6 @@
 			}}
 		/>
 	{:else}
-		<box
-			title=" Mise Projects "
-			border
-			borderColor={theme.border}
-			flexDirection="column"
-			flexGrow={1}
-		>
-			{#if errorMessage}
-				<text fg={theme.error}>{errorMessage}</text>
-			{:else if !listing}
-				<text>Finding projects…</text>
-			{:else if listing.options.length}
-				<NumberedSelect
-					focused={!showSkipped}
-					showDescription={false}
-					options={listing.options}
-					{selectedIndex}
-					onChange={(index) => {
-						selectedIndex = index
-					}}
-					onSelect={(index) => {
-						const option = listing?.options[index]
-						if (!showSkipped && option) {
-							project = option.value
-						}
-					}}
-				/>
-			{:else}
-				<text>No mise projects found.</text>
-			{/if}
-			{#if listing?.warning}<text fg={theme.warning}>{listing.warning}</text>{/if}
-			{#if listing?.skipped.length}
-				<text
-					fg={theme.warning}
-					flexShrink={0}
-					onMouseDown={() => {
-						showSkipped = !showSkipped
-					}}
-				>
-					{showSkipped ? '▾' : '▸'} Skipped directories ({countFormatter.format(
-						listing.skipped.length
-					)}) [d]
-				</text>
-			{/if}
-			{#if showSkipped && listing}
-				<scrollbox focused maxHeight={detailsHeight} flexShrink={0}>
-					{#each listing.skipped as directory (directory.path)}
-						<text>
-							<span fg={theme.warning}>{directory.code}</span>
-							{toPathLabel(directory.path)}
-						</text>
-					{/each}
-				</scrollbox>
-			{/if}
-		</box>
-		<text fg={theme.muted}>
-			{showSkipped
-				? '↑↓ scroll   Esc collapse'
-				: '↑↓ or number select   Enter open   F5 refresh   q quit'}
-		</text>
+		{@render projectList()}
 	{/if}
 </box>

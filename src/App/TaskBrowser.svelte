@@ -33,6 +33,9 @@
 	let addingArgument = $state(false)
 	let activeRun = $state.raw<Run>()
 	let message = $state('')
+	let showScopeHint = $derived(
+		scope === 'Project' && Boolean(groups?.Inherited.length || groups?.Global.length)
+	)
 	let taskLoadController: AbortController
 
 	async function refreshTasks() {
@@ -44,13 +47,13 @@
 
 		try {
 			const result = await loadTaskGroups(project, signal)
-			if (!signal.aborted) {
-				groups = result
-			}
+			if (signal.aborted) return
+
+			groups = result
 		} catch (error) {
-			if (!signal.aborted) {
-				message = error instanceof Error ? error.message : String(error)
-			}
+			if (signal.aborted) return
+
+			message = error instanceof Error ? error.message : String(error)
 		}
 	}
 
@@ -103,8 +106,7 @@
 		if (key.repeated || activeRun) return
 
 		if (addingArgument) {
-			if (key.name === 'escape') addingArgument = false
-
+			addingArgument = key.name !== 'escape'
 			return
 		}
 
@@ -148,9 +150,16 @@
 	}
 </script>
 
-{#if activeRun}
-	<TaskOutput {project} {...activeRun} onClose={closeOutput} />
-{:else}
+{#snippet footer()}
+	{#if args.length}<text>Arguments {JSON.stringify(args)}</text>{/if}
+	<text fg={theme.muted}>
+		{selected?.family
+			? 'Tab scope   ↑↓ or number select   Enter open family   Esc back'
+			: 'Tab scope   ↑↓ or number select   Enter/r run   a argument   Backspace undo   Esc back'}
+	</text>
+{/snippet}
+
+{#snippet browser()}
 	{#if groups}
 		<ScopeTabs
 			options={scopes.map((name) => ({
@@ -179,11 +188,11 @@
 					onSelect={(index) => selectRow(rows[index])}
 				/>
 			{/key}
+		{:else if showScopeHint}
+			<text>No Mise tasks defined here yet</text>
+			<text fg={theme.muted}>Press Tab to browse inherited or global tasks.</text>
 		{:else if groups && scope === 'Project'}
 			<text>No Mise tasks defined here yet</text>
-			{#if groups.Inherited.length || groups.Global.length}
-				<text fg={theme.muted}>Press Tab to browse inherited or global tasks.</text>
-			{/if}
 		{:else if !message}
 			<text>No {scope.toLowerCase()} tasks.</text>
 		{/if}
@@ -193,11 +202,12 @@
 		<text>Type one argument, including any spaces. Enter adds it. Esc cancels.</text>
 		<input focused onSubmit={addArgument} />
 	{:else}
-		{#if args.length}<text>Arguments {JSON.stringify(args)}</text>{/if}
-		<text fg={theme.muted}>
-			{selected?.family
-				? 'Tab scope   ↑↓ or number select   Enter open family   Esc back'
-				: 'Tab scope   ↑↓ or number select   Enter/r run   a argument   Backspace undo   Esc back'}
-		</text>
+		{@render footer()}
 	{/if}
+{/snippet}
+
+{#if activeRun}
+	<TaskOutput {project} {...activeRun} onClose={closeOutput} />
+{:else}
+	{@render browser()}
 {/if}

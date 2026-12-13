@@ -40,17 +40,21 @@
 		if (!focused || key.repeated) return
 
 		const digit = key.sequence
-		if (digit.length === 1 && digit >= '0' && digit <= '9' && !key.ctrl && !key.meta) {
+		const isDigit = digit.length === 1 && digit >= '0' && digit <= '9' && !key.ctrl && !key.meta
+		if (isDigit) {
 			digits = invalid ? digit : digits + digit
-			if (!invalid) {
-				flushSync(() => onChange(Number(digits) - 1))
-			}
-		} else if (invalid && key.name === 'return') {
+			if (!invalid) flushSync(() => onChange(Number(digits) - 1))
+
+			return
+		}
+
+		if (invalid && key.name === 'return') {
 			key.preventDefault()
 			key.stopPropagation()
-		} else {
-			digits = ''
+			return
 		}
+
+		digits = ''
 	})
 </script>
 
