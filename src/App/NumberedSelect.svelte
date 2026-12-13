@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { onKeyPress } from 'opentui-svelte'
+	import type { SelectRenderable } from 'opentui-svelte/core'
 	import { flushSync } from 'svelte'
 	import { selectionColors, theme } from '#lib/theme.ts'
 
@@ -15,7 +16,7 @@
 		onChange,
 		onSelect
 	}: {
-		options: { name: string; description: string }[]
+		options: { name: string; description: string; heading?: boolean }[]
 		selectedIndex: number
 		focused: boolean
 		showDescription?: boolean
@@ -27,14 +28,42 @@
 		useGrouping: false
 	})
 
+	let selectable = $derived(options.flatMap((option, index) => (option.heading ? [] : [index])))
 	let numberedOptions = $derived(
-		options.map((option, index) => ({
-			...option,
-			name: `(${rowNumberFormatter.format(index + 1)}) ${option.name}`
-		}))
+		options.map((option, index) =>
+			option.heading
+				? option
+				: {
+						...option,
+						name: `(${rowNumberFormatter.format(selectable.indexOf(index) + 1)}) ${option.name}`
+					}
+		)
 	)
 	let digits = $state('')
-	let invalid = $derived(digits !== '' && (Number(digits) < 1 || Number(digits) > options.length))
+	let invalid = $derived(
+		digits !== '' && (Number(digits) < 1 || Number(digits) > selectable.length)
+	)
+	let select: SelectRenderable
+
+	function attachSelect(element: { renderable: SelectRenderable }) {
+		select = element.renderable
+	}
+
+	// Headings can't be selected, so the highlight continues past them in the direction it moved.
+	function changeRow(index: number) {
+		if (!options[index]?.heading) {
+			onChange(index)
+			return
+		}
+
+		const after = selectable.find((row) => row > index)
+		const before = selectable.findLast((row) => row < index)
+		const target = index > selectedIndex ? (after ?? before) : (before ?? after)
+		if (target === undefined) return
+
+		select.setSelectedIndex(target)
+		onChange(target)
+	}
 
 	onKeyPress((key) => {
 		if (!focused || key.repeated) return
@@ -43,7 +72,7 @@
 		const isDigit = digit.length === 1 && digit >= '0' && digit <= '9' && !key.ctrl && !key.meta
 		if (isDigit) {
 			digits = invalid ? digit : digits + digit
-			if (!invalid) flushSync(() => onChange(Number(digits) - 1))
+			if (!invalid) flushSync(() => onChange(selectable[Number(digits) - 1]))
 
 			return
 		}
@@ -67,15 +96,16 @@
 	{showDescription}
 	options={numberedOptions}
 	{selectedIndex}
-	{onChange}
+	onChange={changeRow}
 	onSelect={(index) => {
-		if (focused && !invalid) {
+		if (focused && !invalid && !options[index]?.heading) {
 			onSelect(index)
 		}
 	}}
+	{@attach attachSelect}
 ></select>
 {#if invalid}
 	<text fg={theme.warning}>
-		Choose a row from 1 to {rowNumberFormatter.format(options.length)}.
+		Choose a row from 1 to {rowNumberFormatter.format(selectable.length)}.
 	</text>
 {/if}

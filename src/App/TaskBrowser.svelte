@@ -13,6 +13,7 @@
 		type TaskScope
 	} from '#lib/tasks.ts'
 	import { theme } from '#lib/theme.ts'
+	import KeyHints from './KeyHints.svelte'
 	import NumberedSelect from './NumberedSelect.svelte'
 	import ScopeTabs from './TaskBrowser/ScopeTabs.svelte'
 	import TaskOutput from './TaskBrowser/TaskOutput.svelte'
@@ -80,9 +81,19 @@
 	function selectRow(row: TaskRow) {
 		if (row.family) {
 			openFamily(row.family)
-		} else if (row.value && !activeRun && !addingArgument) {
+			return
+		}
+
+		if (row.value && !activeRun && !addingArgument) {
 			activeRun = { name: row.value, args, terminal: Boolean(row.terminal) }
 		}
+	}
+
+	function getTasksView() {
+		if (!groups && !message) return loading
+		if (rows.length) return taskSelect
+		if (groups && scope === 'Project') return noProjectTasks
+		if (!message) return noScopeTasks
 	}
 
 	function highlightRow(index: number) {
@@ -94,12 +105,13 @@
 	}
 
 	function goBack() {
-		if (family) {
-			const parentEnd = family.lastIndexOf(':', family.length - 2) + 1
-			openFamily(family.slice(0, parentEnd))
-		} else {
+		if (!family) {
 			onBack()
+			return
 		}
+
+		const parentEnd = family.lastIndexOf(':', family.length - 2) + 1
+		openFamily(family.slice(0, parentEnd))
 	}
 
 	onKeyPress((key) => {
@@ -150,13 +162,40 @@
 	}
 </script>
 
+{#snippet loading()}
+	<text>Loading tasks…</text>
+{/snippet}
+
+{#snippet taskSelect()}
+	{#key scope + '/' + family}
+		<NumberedSelect
+			focused={!addingArgument}
+			options={rows}
+			{selectedIndex}
+			onChange={highlightRow}
+			onSelect={(index) => selectRow(rows[index])}
+		/>
+	{/key}
+{/snippet}
+
+{#snippet noProjectTasks()}
+	<text>No Mise tasks defined here yet</text>
+	{#if showScopeHint}
+		<text fg={theme.muted}>Press Tab to browse inherited or global tasks.</text>
+	{/if}
+{/snippet}
+
+{#snippet noScopeTasks()}
+	<text>No {scope.toLowerCase()} tasks.</text>
+{/snippet}
+
 {#snippet footer()}
 	{#if args.length}<text>Arguments {JSON.stringify(args)}</text>{/if}
-	<text fg={theme.muted}>
-		{selected?.family
-			? 'Tab scope   ↑↓ or number select   Enter open family   Esc back'
-			: 'Tab scope   ↑↓ or number select   Enter/r run   a argument   Backspace undo   Esc back'}
-	</text>
+	<KeyHints
+		hints={selected?.family
+			? ['Tab scope', '↑↓ or number select', 'Enter open family']
+			: ['Tab scope', '↑↓ or number select', 'Enter/r run', 'a argument', 'Backspace undo']}
+	/>
 {/snippet}
 
 {#snippet browser()}
@@ -176,26 +215,7 @@
 		flexDirection="column"
 		flexGrow={1}
 	>
-		{#if !groups && !message}
-			<text>Loading tasks…</text>
-		{:else if rows.length}
-			{#key scope + '/' + family}
-				<NumberedSelect
-					focused={!addingArgument}
-					options={rows}
-					{selectedIndex}
-					onChange={highlightRow}
-					onSelect={(index) => selectRow(rows[index])}
-				/>
-			{/key}
-		{:else if showScopeHint}
-			<text>No Mise tasks defined here yet</text>
-			<text fg={theme.muted}>Press Tab to browse inherited or global tasks.</text>
-		{:else if groups && scope === 'Project'}
-			<text>No Mise tasks defined here yet</text>
-		{:else if !message}
-			<text>No {scope.toLowerCase()} tasks.</text>
-		{/if}
+		{@render getTasksView()?.()}
 	</box>
 	{#if message}<text fg={theme.warning}>{message}</text>{/if}
 	{#if addingArgument}

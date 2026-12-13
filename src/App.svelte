@@ -7,13 +7,14 @@
 	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte'
 	import {
 		discoveryRoot,
-		getStartIndex,
 		toPathLabel,
+		toProjectRows,
 		loadProjects,
 		type ProjectListing
 	} from '#lib/projects.ts'
 	import { theme } from '#lib/theme.ts'
 	import manifest from '../package.json' with { type: 'json' }
+	import KeyHints from './App/KeyHints.svelte'
 	import NumberedSelect from './App/NumberedSelect.svelte'
 	import TaskBrowser from './App/TaskBrowser.svelte'
 
@@ -23,6 +24,7 @@
 	let project = $state('')
 	let selectedIndex = $state(0)
 	let listing = $state.raw<ProjectListing>()
+	let rows = $derived(listing ? toProjectRows(listing.options) : [])
 	let errorMessage = $state('')
 	let showSkipped = $state(false)
 	let detailsHeight = $derived(Math.min(8, Math.max(1, Math.floor(terminal.height / 3))))
@@ -42,12 +44,20 @@
 			if (signal.aborted) return
 
 			listing = result
-			selectedIndex = getStartIndex(result.options)
+			selectedIndex = rows[0]?.heading ? 1 : 0
 		} catch (error) {
 			if (signal.aborted) return
 
 			errorMessage = error instanceof Error ? error.message : String(error)
 		}
+	}
+
+	function getListView() {
+		if (errorMessage) return loadError
+		if (!listing) return loading
+		if (!rows.length) return noProjects
+
+		return projectSelect
 	}
 
 	onMount(() => {
@@ -71,6 +81,36 @@
 	})
 </script>
 
+{#snippet loadError()}
+	<text fg={theme.error}>{errorMessage}</text>
+{/snippet}
+
+{#snippet loading()}
+	<text>Finding projects…</text>
+{/snippet}
+
+{#snippet noProjects()}
+	<text>No mise projects found.</text>
+{/snippet}
+
+{#snippet projectSelect()}
+	<NumberedSelect
+		focused={!showSkipped}
+		showDescription={false}
+		options={rows}
+		{selectedIndex}
+		onChange={(index) => {
+			selectedIndex = index
+		}}
+		onSelect={(index) => {
+			const option = rows[index]
+			if (!showSkipped && option) {
+				project = option.value
+			}
+		}}
+	/>
+{/snippet}
+
 {#snippet projectList()}
 	<box
 		title=" Mise Projects "
@@ -79,29 +119,7 @@
 		flexDirection="column"
 		flexGrow={1}
 	>
-		{#if errorMessage}
-			<text fg={theme.error}>{errorMessage}</text>
-		{:else if !listing}
-			<text>Finding projects…</text>
-		{:else if listing.options.length}
-			<NumberedSelect
-				focused={!showSkipped}
-				showDescription={false}
-				options={listing.options}
-				{selectedIndex}
-				onChange={(index) => {
-					selectedIndex = index
-				}}
-				onSelect={(index) => {
-					const option = listing?.options[index]
-					if (!showSkipped && option) {
-						project = option.value
-					}
-				}}
-			/>
-		{:else}
-			<text>No mise projects found.</text>
-		{/if}
+		{@render getListView()()}
 		{#if listing?.warning}<text fg={theme.warning}>{listing.warning}</text>{/if}
 		{#if listing?.skipped.length}
 			<text
@@ -127,11 +145,11 @@
 			</scrollbox>
 		{/if}
 	</box>
-	<text fg={theme.muted}>
-		{showSkipped
-			? '↑↓ scroll   Esc collapse'
-			: '↑↓ or number select   Enter open   F5 refresh   q quit'}
-	</text>
+	<KeyHints
+		hints={showSkipped
+			? ['↑↓ scroll']
+			: ['↑↓ or number select', 'Enter open', 'F5 refresh', 'q quit']}
+	/>
 {/snippet}
 
 <box width="100%" height="100%" flexDirection="column" padding={1}>

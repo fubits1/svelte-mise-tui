@@ -13,18 +13,31 @@ export const discoveryRoot =
 
 const startDirectory = process.cwd()
 
-// Options are sorted by path, so the last project that contains the start directory is the deepest.
-export function getStartIndex(options: ProjectListing['options']) {
-	const index = options.findLastIndex(
-		(option) => startDirectory === option.value || startDirectory.startsWith(option.value + sep)
-	)
-	return Math.max(0, index)
-}
-
 export type ProjectListing = {
 	options: { name: string; value: string; description: string }[]
 	skipped: { path: string; code: string }[]
 	warning: string
+}
+
+type ProjectRow = ProjectListing['options'][number] & { heading?: boolean }
+
+function toHeading(name: string): ProjectRow {
+	return { name, value: '', description: '', heading: true }
+}
+
+// Options are sorted by path, so the last project that contains the start directory is the deepest.
+export function toProjectRows(options: ProjectListing['options']): ProjectRow[] {
+	const current = options.findLast(
+		(option) => startDirectory === option.value || startDirectory.startsWith(option.value + sep)
+	)
+	if (!current) return options
+
+	const others = options.filter((option) => option !== current)
+	return [
+		toHeading('Current path'),
+		current,
+		...(others.length ? [toHeading(''), toHeading('Other'), ...others] : [])
+	]
 }
 
 export function toPathLabel(path: string) {
