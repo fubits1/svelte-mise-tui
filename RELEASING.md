@@ -8,6 +8,6 @@ The workflow requires **Allow GitHub Actions to create and approve pull requests
 
 ## npm
 
-For the first npm release, download the GitHub Release tarball. Sign in as an npm maintainer and run `npm stage publish ./svelte-mise-tui-VERSION.tgz --access public` with its actual filename (npm CLI 11.15.0 or later). Review and approve it with 2FA.
+For the first npm release, download the GitHub Release tarball with `gh release download vVERSION --pattern 'svelte-mise-tui-*.tgz'`. Sign in as an npm maintainer with `npm login`, then run `npm publish ./svelte-mise-tui-VERSION.tgz --ignore-scripts --access public` with its actual filename and confirm with 2FA. Then lock token-based publishing with `npm access set mfa=publish svelte-mise-tui`.
 
-In the npm package’s **Settings → Trusted publishing**, grant stage-only access to the GitHub Actions workflow `release.yml` in `fubits1/svelte-mise-tui`. Then set the GitHub Actions repository variable `NPM_TRUSTED_PUBLISHING` to `true`. Future releases stage the GitHub tarball using OIDC. Approve each staged version on npm to publish it.
+Before the next release, run `npm trust github svelte-mise-tui --file release.yml --repo fubits1/svelte-mise-tui --allow-stage-publish` to grant stage-only access to the `release.yml` workflow, then `gh variable set NPM_TRUSTED_PUBLISHING --body true`. Future releases stage the GitHub tarball using OIDC. Approve each staged version on npm with 2FA to publish it. A new trusted publishing configuration expires unless it completes its first successful publish within 2 days, so add it only when the next release is ready to run.

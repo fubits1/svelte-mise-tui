@@ -63,7 +63,7 @@ jobs:
 
   validate:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged && github.head_ref == 'automation/release' && github.event.pull_request.head.repo.full_name == github.repository
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
     with:
       revision: ${{ github.event.pull_request.merge_commit_sha }}
 
@@ -78,10 +78,12 @@ jobs:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.29.0
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm pack
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -151,4 +153,4 @@ jobs:
       - name: Stage the GitHub Release tarball for npm approval
         env:
           ARCHIVE: ${{ needs.publish.outputs.archive }}
-        run: npm stage publish "./$ARCHIVE" --access public --registry=https://registry.npmjs.org/
+        run: npm stage publish "./$ARCHIVE" --ignore-scripts --access public --registry=https://registry.npmjs.org/
