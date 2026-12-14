@@ -13,6 +13,7 @@
 	} from 'opentui-svelte/core'
 	import { runTask } from '#lib/mise.ts'
 	import { theme } from '#lib/theme.ts'
+	import KeyHints from '../KeyHints.svelte'
 
 	let {
 		project,
@@ -135,9 +136,6 @@
 		<box {@attach attachTerminal} minHeight={0} flexGrow={1}></box>
 	{/if}
 </box>
-<text flexShrink={0}>
+<KeyHints hints={['↑↓ scroll', running ? 'Esc cancel' : 'Esc back to tasks']}>
 	<b fg={statusColor}>{running ? `${frames[frame]} Running ${name}` : status}</b>
-	<span fg={theme.muted}>
-		{running ? '   ↑↓ scroll   Esc cancel' : '   ↑↓ scroll   Esc back to tasks'}
-	</span>
-</text>
+</KeyHints>
