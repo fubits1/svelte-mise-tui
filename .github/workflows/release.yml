@@ -63,7 +63,7 @@ jobs:
 
   validate:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged && github.head_ref == 'automation/release' && github.event.pull_request.head.repo.full_name == github.repository
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
     with:
       revision: ${{ github.event.pull_request.merge_commit_sha }}
 
@@ -78,10 +78,12 @@ jobs:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.29.0
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm pack
       - id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,14 +123,23 @@ jobs:
         run: node scripts/release.ts verify
       - name: Publish reviewed release
         if: steps.asset.outputs.publish == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          tag_name: ${{ steps.asset.outputs.tag }}
-          target_commitish: ${{ github.event.pull_request.merge_commit_sha }}
-          files: ${{ steps.asset.outputs.archive }}
-          body: ${{ steps.asset.outputs.notes }}
-          fail_on_unmatched_files: true
-          overwrite_files: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.asset.outputs.tag }}
+          ARCHIVE: ${{ steps.asset.outputs.archive }}
+          NOTES: ${{ steps.asset.outputs.notes }}
+          TARGET: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null; then
+            gh release create "$TAG" "$ARCHIVE" --target "$TARGET" --title "$TAG" --notes "$NOTES"
+            exit 0
+          fi
+          # A draft left behind by a failed run: upload the asset only if missing, never overwrite it.
+          if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qxF "${ARCHIVE##*/}"; then
+            gh release upload "$TAG" "$ARCHIVE"
+          fi
+          gh release edit "$TAG" --draft=false --notes "$NOTES"
 
   stage-npm:
     if: vars.NPM_TRUSTED_PUBLISHING == 'true'
@@ -151,4 +162,4 @@ jobs:
       - name: Stage the GitHub Release tarball for npm approval
         env:
           ARCHIVE: ${{ needs.publish.outputs.archive }}
-        run: npm stage publish "./$ARCHIVE" --access public --registry=https://registry.npmjs.org/
+        run: npm stage publish "./$ARCHIVE" --ignore-scripts --access public --registry=https://registry.npmjs.org/
