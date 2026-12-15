@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0
+
+- v0.4.0 polish (90c1400)
+
 ## v0.3.0
 
 - build: drop svelte config (#5) (431b6d0)
